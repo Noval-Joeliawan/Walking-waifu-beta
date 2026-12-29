@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Model Pertama - Highland Meadow & Varied Gesture Chat</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #9fc7e8;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      #hud {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        z-index: 10;
+        background: rgba(15, 23, 42, 0.72);
+        color: #f8fafc;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.5;
+        backdrop-filter: blur(6px);
+      }
+      #hud strong {
+        color: #93c5fd;
+      }
+      #interact-hint {
+        position: fixed;
+        top: 56%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(15, 23, 42, 0.82);
+        color: #fef08a;
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        pointer-events: none;
+        display: none;
+        z-index: 8;
+      }
+      #crosshair {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: 6px;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.88);
+        border: 1px solid rgba(15, 23, 42, 0.65);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 5;
+      }
+      #blocker {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 42, 0.42);
+        z-index: 20;
+        cursor: pointer;
+      }
+      #instructions {
+        background: rgba(15, 23, 42, 0.92);
+        color: #f8fafc;
+        padding: 20px 26px;
+        border-radius: 14px;
+        text-align: center;
+        line-height: 1.6;
+        max-width: 400px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      }
+      #instructions h2 {
+        margin: 0 0 8px 0;
+        font-size: 18px;
+        color: #93c5fd;
+      }
+      #instructions p {
+        margin: 4px 0;
+        font-size: 14px;
+      }
+
+      /* Panel Chat Gaya Minecraft di Kiri Bawah */
+      #mc-chat {
+        position: fixed;
+        left: 14px;
+        bottom: 14px;
+        width: min(440px, calc(100vw - 28px));
+        z-index: 15;
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+        pointer-events: auto;
+      }
+      #mc-chat-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(15, 23, 42, 0.78);
+        color: #e2e8f0;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      #mc-chat-close {
+        background: rgba(255, 255, 255, 0.12);
+        color: #f8fafc;
+        border: none;
+        border-radius: 4px;
+        padding: 2px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      #mc-chat-close:hover {
+        background: rgba(255, 255, 255, 0.22);
+      }
+      #mc-chat-messages {
+        max-height: 220px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px 10px;
+        background: rgba(0, 0, 0, 0.54);
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.42;
+        color: #ffffff;
+        text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.9);
+      }
+      .chat-line {
+        word-break: break-word;
+      }
+      .chat-player {
+        color: #93c5fd;
+      }
+      .chat-tsundere {
+        color: #fda4af;
+      }
+      .chat-system {
+        color: #fde047;
+        font-size: 11.5px;
+      }
+      #mc-chat-form {
+        display: flex;
+        gap: 6px;
+      }
+      #mc-chat-input {
+        flex: 1;
+        background: rgba(0, 0, 0, 0.68);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12.5px;
+        outline: none;
+      }
+      #mc-chat-input:focus {
+        border-color: #93c5fd;
+        background: rgba(0, 0, 0, 0.82);
+      }
+      #mc-chat-send {
+        background: #2563eb;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 0 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #mc-chat-send:hover {
+        background: #1d4ed8;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hud">
+      <div><strong>First Person:</strong> WASD / Panah &amp; Mouse</div>
+      <div><strong>Klik Model Pertama:</strong> Diam, Gestur &amp; Obrolan Lokal</div>
+      <div><strong>Pendamping:</strong> <code>model-pertama.vrm</code></div>
+      <div id="status">Memuat model VRM...</div>
+      <div id="ai-state">Perilaku: menunggu model...</div>
+    </div>
+    <div id="crosshair"></div>
+    <div id="interact-hint">Klik untuk bicara dengan Model Pertama</div>
+
+    <div id="blocker">
+      <div id="instructions">
+        <h2 id="blocker-title">Klik untuk Mulai (Padang Rumput Berbukit)</h2>
+        <p>Gerak: <strong>WASD</strong> / <strong>Arrow Keys</strong></p>
+        <p>Lihat sekitar: <strong>Mouse</strong></p>
+        <p>Arahkan ke model &amp; klik: <strong>Bicara</strong></p>
+        <p>Tutup chat / lepas kursor: <strong>ESC</strong></p>
+      </div>
+    </div>
+
+    <!-- Kotak Teks Interaksi Gaya Minecraft di Kiri Bawah -->
+    <div id="mc-chat">
+      <div id="mc-chat-header">
+        <span>Obrolan • Model Pertama (Tsundere Lokal)</span>
+        <button id="mc-chat-close" type="button">Tutup (ESC)</button>
+      </div>
+      <div id="mc-chat-messages"></div>
+      <form id="mc-chat-form">
+        <input
+          id="mc-chat-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Ketik pesan lalu tekan Enter..."
+        />
+        <button id="mc-chat-send" type="submit">Kirim</button>
+      </form>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
